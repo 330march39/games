@@ -1,0 +1,1965 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VOICENOTE | 声優演技トレーニングノート</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: ポップで読みやすい丸ゴシック＆手書き風アクセント -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&family=Yomogi&display=swap" rel="stylesheet">
+
+  <!-- Phosphor Icons (クリーンでポップなアイコンセット) -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    :root {
+      --desk-bg: #FFF9F0;
+      --paper-bg: #FFFFFF;
+      --ink-dark: #2B2D42;
+      --ink-muted: #646982;
+      --accent-color: #FF5E5B;
+      --accent-soft: #FFE5E5;
+      --ring-color: #3D405B;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background-color: var(--desk-bg);
+      color: var(--ink-dark);
+      /* デスクマット風のポップなドット背景 */
+      background-image: radial-gradient(#E8DEC8 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+
+    .font-logo {
+      font-family: 'Fredoka', 'M PLUS Rounded 1c', sans-serif;
+    }
+
+    .font-hand {
+      font-family: 'Yomogi', 'M PLUS Rounded 1c', cursive;
+    }
+
+    /* ノート用紙の方眼パターン */
+    .notebook-grid {
+      background-color: #FFFFFF;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* ノートの厚み（重なったページ表現） */
+    .notebook-stack {
+      position: relative;
+    }
+    .notebook-stack::before,
+    .notebook-stack::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 1.5rem;
+      background: #FDFBF7;
+      border: 2px solid #E2E8F0;
+      z-index: -1;
+      pointer-events: none;
+    }
+    .notebook-stack::before {
+      transform: translate(6px, 6px) rotate(0.6deg);
+      box-shadow: 0 12px 28px -8px rgba(43, 45, 66, 0.12);
+    }
+    .notebook-stack::after {
+      transform: translate(11px, 11px) rotate(1.2deg);
+      z-index: -2;
+      background: #F8F4EC;
+    }
+
+    /* バインダーのリング */
+    .ring-hole {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #E2E8F0;
+      box-shadow: inset 1px 2px 3px rgba(0, 0, 0, 0.2);
+      position: relative;
+    }
+    .ring-wire {
+      position: absolute;
+      left: -18px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #64748B 0%, #334155 50%, #1E293B 100%);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+    }
+
+    /* マスキングテープ風ラベル */
+    .masking-tape {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 1rem;
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      transform: rotate(-1.5deg);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      clip-path: polygon(2% 0%, 98% 2%, 100% 50%, 98% 98%, 2% 100%, 0% 50%);
+    }
+
+    /* マーカーペン風のアンダーライン */
+    .marker-highlight {
+      background: linear-gradient(transparent 60%, var(--accent-soft) 60%);
+      padding: 0 4px;
+      border-radius: 4px;
+    }
+
+    /* カード切り替えアニメーション（ページめくり風スワイプ＆フリップ） */
+    @keyframes pageOutNext {
+      0% { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translateX(-110%) rotate(-8deg) scale(0.92); opacity: 0; }
+    }
+    @keyframes pageInNext {
+      0% { transform: translateX(40px) rotate(2deg) scale(0.96); opacity: 0; }
+      100% { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; }
+    }
+    @keyframes pageOutPrev {
+      0% { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translateX(110%) rotate(8deg) scale(0.92); opacity: 0; }
+    }
+    @keyframes pageInPrev {
+      0% { transform: translateX(-40px) rotate(-2deg) scale(0.96); opacity: 0; }
+      100% { transform: translateX(0) rotate(0deg) scale(1); opacity: 1; }
+    }
+
+    .anim-out-next { animation: pageOutNext 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    .anim-in-next  { animation: pageInNext  0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .anim-out-prev { animation: pageOutPrev 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    .anim-in-prev  { animation: pageInPrev  0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* スタンプ押下アニメーション */
+    @keyframes stampPop {
+      0% { transform: scale(2.4) rotate(-22deg); opacity: 0; }
+      65% { transform: scale(0.92) rotate(-12deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-14deg); opacity: 0.92; }
+    }
+    .stamp-anim {
+      animation: stampPop 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    /* 録音中のパルスリング */
+    @keyframes recPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      70% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .recording-pulse {
+      animation: recPulse 1.4s infinite;
+    }
+
+    /* ポップな立体ボタン */
+    .btn-pop {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      box-shadow: 0 4px 0 rgba(43, 45, 66, 0.16);
+    }
+    .btn-pop:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(43, 45, 66, 0.16);
+    }
+
+    /* 吹き出しのしっぽ */
+    .speech-bubble {
+      position: relative;
+    }
+    .speech-bubble::after {
+      content: '';
+      position: absolute;
+      top: -10px;
+      left: 34px;
+      width: 18px;
+      height: 18px;
+      background: inherit;
+      border-top: 2.5px solid var(--accent-color);
+      border-left: 2.5px solid var(--accent-color);
+      transform: rotate(45deg);
+      border-radius: 3px 0 0 0;
+    }
+
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-[100dvh] pb-28 sm:pb-32 selection:bg-amber-200">
+
+  <!-- =========================================================
+       TOP HEADER: ロゴ・難易度切替・ツールボタン
+       ========================================================= -->
+  <header class="sticky top-0 z-30 bg-[#FFF9F0]/90 backdrop-blur-md border-b border-amber-200/70">
+    <div class="max-w-4xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+
+      <!-- アプリロゴ -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#FF5E5B] to-[#FF9A3C] flex items-center justify-center text-white shadow-md rotate-[-4deg]">
+          <i class="ph-fill ph-microphone-stage text-2xl"></i>
+        </div>
+        <div class="leading-tight">
+          <h1 class="font-logo text-xl sm:text-2xl font-bold tracking-tight text-slate-800 flex items-center gap-1">
+            VOICE<span class="text-[#FF5E5B]">NOTE</span>
+          </h1>
+          <div class="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+            <span id="progressText">0 / 31 RECORDED</span>
+            <div class="w-14 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="progressBar" class="h-full bg-[#FF5E5B] rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 難易度タブ (初級 / 中級 / 上級) -->
+      <nav class="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center bg-white p-1 rounded-2xl border-2 border-slate-200/80 shadow-sm">
+        <button onclick="switchLevel('beginner')" id="tab-beginner"
+          class="level-tab flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-1.5">
+          <span>初級</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">3</span>
+        </button>
+        <button onclick="switchLevel('intermediate')" id="tab-intermediate"
+          class="level-tab flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-1.5">
+          <span>中級</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">20</span>
+        </button>
+        <button onclick="switchLevel('advanced')" id="tab-advanced"
+          class="level-tab flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all flex items-center justify-center gap-1.5">
+          <span>上級</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700">8</span>
+        </button>
+      </nav>
+
+      <!-- 右側アクションボタン群 -->
+      <div class="order-2 sm:order-3 flex items-center gap-1.5 sm:gap-2">
+        <!-- ランダムシャッフル -->
+        <button onclick="randomCharacter()" title="ランダムに出題"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border-2 border-slate-200 hover:border-amber-400 text-slate-600 hover:text-amber-500 flex items-center justify-center btn-pop">
+          <i class="ph-bold ph-shuffle text-lg"></i>
+        </button>
+        <!-- 目次（キャラ一覧） -->
+        <button onclick="openIndexModal()" title="キャラ目次"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border-2 border-slate-200 hover:border-sky-400 text-slate-600 hover:text-sky-500 flex items-center justify-center btn-pop">
+          <i class="ph-bold ph-list-bullets text-lg"></i>
+        </button>
+        <!-- 効果音ON/OFF -->
+        <button onclick="toggleSound()" id="soundBtn" title="効果音 ON/OFF"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border-2 border-slate-200 hover:border-emerald-400 text-emerald-500 flex items-center justify-center btn-pop">
+          <i class="ph-bold ph-speaker-high text-lg"></i>
+        </button>
+        <!-- 録音履歴ボタン -->
+        <button onclick="openHistoryDrawer()" title="録音履歴"
+          class="relative h-9 sm:h-10 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 btn-pop">
+          <i class="ph-fill ph-cassette-tape text-base text-amber-300"></i>
+          <span class="hidden sm:inline">履歴</span>
+          <span id="totalTakesBadge" class="min-w-[18px] h-[18px] px-1 rounded-full bg-[#FF5E5B] text-white text-[10px] font-black flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MAIN STAGE: リングノート型キャラクターカード
+       ========================================================= -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 flex flex-col items-center justify-start">
+
+    <!-- ページナビゲーションバー（上部ミニコントロール） -->
+    <div class="w-full flex items-center justify-between mb-3 px-1">
+      <button onclick="prevCard()" class="flex items-center gap-1 text-xs sm:text-sm font-extrabold text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-xl bg-white/80 border border-slate-200 shadow-sm active:scale-95 transition">
+        <i class="ph-bold ph-caret-left"></i> 前のキャラ
+      </button>
+
+      <div class="flex items-center gap-2">
+        <span id="levelLabelBadge" class="text-xs font-black px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700">初級・王道</span>
+        <span id="pageIndicator" class="font-logo font-bold text-sm text-slate-600 bg-white px-3 py-1 rounded-lg border border-slate-200">1 / 3</span>
+      </div>
+
+      <button onclick="nextCard()" class="flex items-center gap-1 text-xs sm:text-sm font-extrabold text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-xl bg-white/80 border border-slate-200 shadow-sm active:scale-95 transition">
+        次のキャラ <i class="ph-bold ph-caret-right"></i>
+      </button>
+    </div>
+
+    <!-- ノートカードコンテナ（スワイプ対応） -->
+    <div id="swipeArea" class="w-full notebook-stack relative">
+      <article id="notebookCard" class="notebook-grid relative w-full rounded-3xl border-[2.5px] border-slate-800/90 shadow-xl overflow-hidden transition-colors duration-300">
+
+        <!-- 左側バインダーリング装飾（タブレット以上で表示） -->
+        <div class="hidden sm:flex flex-col justify-evenly items-center absolute left-0 top-0 bottom-0 w-9 bg-slate-50/90 border-r-2 border-dashed border-slate-200 z-10 py-6">
+          <div class="ring-hole"><div class="ring-wire"></div></div>
+          <div class="ring-hole"><div class="ring-wire"></div></div>
+          <div class="ring-hole"><div class="ring-wire"></div></div>
+          <div class="ring-hole"><div class="ring-wire"></div></div>
+          <div class="ring-hole"><div class="ring-wire"></div></div>
+          <div class="ring-hole"><div class="ring-wire"></div></div>
+          <div class="ring-hole"><div class="ring-wire"></div></div>
+          <div class="ring-hole"><div class="ring-wire"></div></div>
+        </div>
+
+        <!-- 録音済みスタンプ（録音するとポンッと表示） -->
+        <div id="recordedStamp" class="hidden pointer-events-none absolute top-4 right-4 sm:top-6 sm:right-6 z-20 border-[3px] border-rose-500 text-rose-500 rounded-xl px-2.5 py-1 font-logo font-bold text-xs sm:text-sm tracking-wider uppercase bg-white/85 shadow-sm">
+          <div class="flex items-center gap-1">
+            <i class="ph-fill ph-seal-check text-base"></i>
+            <span>RECORDED</span>
+          </div>
+        </div>
+
+        <!-- カード内部コンテンツ -->
+        <div class="sm:pl-14 p-4 sm:p-7 space-y-5">
+
+          <!-- 1. キャラクターヘッダー -->
+          <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+            <!-- キャラアバター（動的SVG） -->
+            <div id="charAvatar" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center shrink-0 border-2 border-slate-800 shadow-[3px_3px_0_#2B2D42] text-3xl sm:text-4xl transition-transform hover:scale-105">
+              <!-- JSで描画 -->
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                <span id="charGenre" class="masking-tape text-slate-800">ジャンル</span>
+                <span id="charMeta" class="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">年齢 / 職業</span>
+              </div>
+
+              <h2 id="charName" class="text-2xl sm:text-3xl font-black text-slate-800 tracking-tight leading-snug">
+                キャラクター名
+              </h2>
+
+              <!-- 性格タグ -->
+              <div id="charTraits" class="flex flex-wrap gap-1.5 mt-2">
+                <!-- JSで描画 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. メインセリフ（台本＆吹き出しスタイル） -->
+          <div id="lineBox" class="speech-bubble rounded-2xl p-4 sm:p-5 border-[2.5px] bg-white shadow-[4px_4px_0_rgba(43,45,66,0.12)] transition-all">
+            <div class="flex items-center justify-between mb-2">
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-800 text-white">
+                <i class="ph-fill ph-quotes"></i> MAIN LINE
+              </span>
+              <span id="charToneHint" class="text-xs font-bold text-slate-500 flex items-center gap-1">
+                <i class="ph-bold ph-sparkle text-amber-500"></i> トーン
+              </span>
+            </div>
+            <p id="charLine" class="text-xl sm:text-2xl font-black leading-relaxed text-slate-800 tracking-wide">
+              「メインセリフがここに入ります！」
+            </p>
+          </div>
+
+          <!-- 3. 設定 ＆ イメージキャラ（2カラム） -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+            <!-- 設定メモ -->
+            <div class="md:col-span-7 bg-[#FFFDF7] rounded-2xl p-4 border-2 border-amber-200/80 relative">
+              <div class="flex items-center gap-1.5 text-xs font-extrabold text-amber-700 mb-1.5">
+                <i class="ph-fill ph-notebook text-base"></i>
+                <span>キャラクター設定</span>
+              </div>
+              <p id="charSetting" class="text-sm font-medium text-slate-700 leading-relaxed">
+                キャラクターの背景設定がここに表示されます。
+              </p>
+            </div>
+
+            <!-- イメージキャラ（実際のアニメ・声優リファレンス） -->
+            <div class="md:col-span-5 bg-slate-800 text-white rounded-2xl p-4 shadow-md relative overflow-hidden flex flex-col justify-between">
+              <div class="absolute -right-4 -bottom-4 opacity-10 text-7xl pointer-events-none">
+                <i class="ph-fill ph-television-simple"></i>
+              </div>
+              <div class="flex items-center gap-1.5 text-[11px] font-bold text-amber-300 tracking-wider uppercase mb-1">
+                <i class="ph-fill ph-star-four"></i>
+                <span>イメージ参考キャラ</span>
+              </div>
+              <div>
+                <div id="refCharName" class="text-base sm:text-lg font-black leading-snug">キャラ名</div>
+                <div id="refWork" class="text-xs text-slate-300 font-bold mt-0.5">『作品名』</div>
+              </div>
+              <div class="mt-2.5 pt-2 border-t border-slate-700 flex items-center gap-1.5 text-xs font-bold text-sky-300">
+                <i class="ph-fill ph-microphone text-sm"></i>
+                <span id="refVA">CV. 声優名</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. 演技＆表現のコツ（付箋風3カード＋歌への応用） -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-slate-700 flex items-center gap-1.5">
+                <span class="w-6 h-6 rounded-lg bg-amber-400 text-slate-900 flex items-center justify-center text-sm shadow-sm">
+                  <i class="ph-fill ph-lightbulb"></i>
+                </span>
+                演じるコツ＆トレーニングポイント
+              </h3>
+              <span class="font-hand text-xs font-bold text-slate-400 hidden sm:inline">※ここを意識して声を出そう！</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <!-- コツ1：発声・声の当て方 -->
+              <div class="rounded-2xl p-3.5 bg-sky-50/90 border-2 border-sky-200/80">
+                <div class="flex items-center gap-1.5 text-xs font-black text-sky-700 mb-1">
+                  <i class="ph-fill ph-waveform text-base"></i> 発声・響き
+                </div>
+                <p id="tipVoice" class="text-xs sm:text-[13px] font-bold text-slate-700 leading-relaxed"></p>
+              </div>
+
+              <!-- コツ2：口の形・表情 -->
+              <div class="rounded-2xl p-3.5 bg-rose-50/90 border-2 border-rose-200/80">
+                <div class="flex items-center gap-1.5 text-xs font-black text-rose-700 mb-1">
+                  <i class="ph-fill ph-smiley text-base"></i> 口の形・表情
+                </div>
+                <p id="tipMouth" class="text-xs sm:text-[13px] font-bold text-slate-700 leading-relaxed"></p>
+              </div>
+
+              <!-- コツ3：イメージ・マインド -->
+              <div class="rounded-2xl p-3.5 bg-emerald-50/90 border-2 border-emerald-200/80">
+                <div class="flex items-center gap-1.5 text-xs font-black text-emerald-700 mb-1">
+                  <i class="ph-fill ph-brain text-base"></i> イメージのコツ
+                </div>
+                <p id="tipMind" class="text-xs sm:text-[13px] font-bold text-slate-700 leading-relaxed"></p>
+              </div>
+            </div>
+
+            <!-- 歌・表現力アップのワンポイント -->
+            <div class="rounded-xl px-3.5 py-2.5 bg-violet-50/90 border border-violet-200 flex items-start sm:items-center gap-2.5">
+              <span class="shrink-0 w-6 h-6 rounded-full bg-violet-500 text-white flex items-center justify-center text-xs mt-0.5 sm:mt-0">
+                <i class="ph-fill ph-music-notes"></i>
+              </span>
+              <p class="text-xs font-bold text-violet-900 leading-relaxed">
+                <span class="text-violet-600 font-black mr-1">歌＆表現力UP:</span>
+                <span id="tipSinging"></span>
+              </p>
+            </div>
+          </div>
+
+          <!-- このキャラの最新テイク・クイック再生バー（録音がある場合のみ表示） -->
+          <div id="charLatestTakeBox" class="hidden pt-2 border-t-2 border-dashed border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-2xl p-3 border border-slate-200">
+              <div class="flex items-center gap-2.5">
+                <button id="quickPlayBtn" onclick="toggleQuickPlay()" class="w-10 h-10 rounded-full bg-[#FF5E5B] hover:bg-rose-600 text-white flex items-center justify-center shadow-md active:scale-95 transition">
+                  <i id="quickPlayIcon" class="ph-fill ph-play text-lg ml-0.5"></i>
+                </button>
+                <div>
+                  <div class="text-xs font-black text-slate-700 flex items-center gap-1.5">
+                    <span>最新テイク</span>
+                    <span id="charTakeCountPill" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px]">1件</span>
+                  </div>
+                  <div id="quickTakeMeta" class="text-[11px] font-bold text-slate-400">00:00</div>
+                </div>
+              </div>
+
+              <button onclick="openHistoryDrawer(true)" class="text-xs font-extrabold text-slate-600 hover:text-slate-900 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-1">
+                このキャラの履歴を見る <i class="ph-bold ph-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       BOTTOM STUDIO DOCK: 録音コントロール＆波形ビジュアライザー
+       ========================================================= -->
+  <div class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t-2 border-slate-200 shadow-[0_-8px_24px_rgba(43,45,66,0.08)]">
+    <div class="max-w-4xl mx-auto px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3">
+
+      <!-- 左：波形ビジュアライザー＆タイマー -->
+      <div class="flex-1 flex items-center gap-3 bg-slate-100/90 rounded-2xl px-3.5 py-2 border border-slate-200/80 min-w-0">
+        <div id="recStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0 transition-colors"></div>
+        <div class="flex-1 h-9 relative overflow-hidden">
+          <canvas id="waveCanvas" class="w-full h-full block"></canvas>
+          <div id="wavePlaceholder" class="absolute inset-0 flex items-center text-xs font-bold text-slate-400 truncate">
+            タップしてセリフを録音しよう
+          </div>
+        </div>
+        <div id="recTimer" class="font-logo font-bold text-sm sm:text-base text-slate-700 tabular-nums shrink-0">00:00</div>
+      </div>
+
+      <!-- 中央/右：メイン録音ボタン -->
+      <button id="recordBtn" onclick="toggleRecording()"
+        class="shrink-0 h-13 sm:h-14 px-5 sm:px-6 py-2.5 rounded-2xl bg-[#FF5E5B] hover:bg-[#ff4744] text-white font-black text-sm sm:text-base flex items-center gap-2 shadow-lg btn-pop transition-all">
+        <i id="recordBtnIcon" class="ph-fill ph-microphone text-xl"></i>
+        <span id="recordBtnText">録音する</span>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: キャラクター目次（一覧ジャンプ）
+       ========================================================= -->
+  <div id="indexModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-2xl max-h-[85dvh] rounded-3xl border-[2.5px] border-slate-800 shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-[#FFF9F0]">
+        <div class="flex items-center gap-2">
+          <i class="ph-fill ph-bookmarks text-xl text-[#FF5E5B]"></i>
+          <h3 id="indexModalTitle" class="font-black text-lg text-slate-800">キャラクター目次</h3>
+        </div>
+        <button onclick="closeIndexModal()" class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+      <div id="indexList" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <!-- JSで描画 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       DRAWER: 録音履歴パネル（リロードするまで全テイク保持）
+       ========================================================= -->
+  <div id="historyDrawerOverlay" onclick="closeHistoryDrawer()" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs transition-opacity"></div>
+  <aside id="historyDrawer" class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-[#FFFDF9] border-l-[2.5px] border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-white">
+      <div class="flex items-center gap-2">
+        <i class="ph-fill ph-cassette-tape text-2xl text-[#FF5E5B]"></i>
+        <div>
+          <h3 class="font-black text-base text-slate-800 leading-tight">録音履歴</h3>
+          <p class="text-[11px] font-bold text-slate-400">ページを閉じるまで保存されます</p>
+        </div>
+      </div>
+      <button onclick="closeHistoryDrawer()" class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-slate-200">
+        <i class="ph-bold ph-x text-lg"></i>
+      </button>
+    </div>
+
+    <!-- フィルター切替 -->
+    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+      <button onclick="setHistoryFilter('all')" id="filterAllBtn" class="flex-1 py-1.5 rounded-xl text-xs font-extrabold transition">すべて</button>
+      <button onclick="setHistoryFilter('current')" id="filterCurrentBtn" class="flex-1 py-1.5 rounded-xl text-xs font-extrabold transition">今のキャラ</button>
+      <button onclick="setHistoryFilter('fav')" id="filterFavBtn" class="flex-1 py-1.5 rounded-xl text-xs font-extrabold transition">★ お気に入り</button>
+    </div>
+
+    <!-- 履歴リスト -->
+    <div id="historyList" class="flex-1 overflow-y-auto p-4 space-y-3">
+      <!-- JSで描画 -->
+    </div>
+  </aside>
+
+  <!-- トースト通知（alertの代わり） -->
+  <div id="toastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex flex-col items-center gap-2 w-[90%] max-w-sm"></div>
+
+  <!-- 再生用隠しAudio要素 -->
+  <audio id="globalAudio" class="hidden"></audio>
+
+  <!-- =========================================================
+       APPLICATION SCRIPT
+       ========================================================= -->
+  <script>
+    /* =====================================================================
+       1. キャラクターデータベース（初級3 / 中級20 / 上級8 ＝ 計31キャラ）
+       ===================================================================== */
+    const CHARACTERS = {
+      beginner: [
+        {
+          id: 'b1',
+          name: '赤羽 レン',
+          genre: '少年漫画・王道バトル',
+          age: '15歳',
+          job: '冒険者・高校生',
+          traits: ['熱血', '爽やか', '真っ直ぐ', '仲間思い'],
+          setting: 'どんな強敵にも笑顔で立ち向かう物語の主人公。不器用だが誰よりも仲間を信じる熱い魂の持ち主。',
+          line: '「俺についてこい！絶対、てっぺん獲ってやる！」',
+          tone: '明るく力強く・腹から抜ける声',
+          ref: { name: 'モンキー・D・ルフィ', work: 'ONE PIECE', va: '田中真弓' },
+          tips: {
+            voice: 'お腹の底から息を一気に押し出し、少し上方向（眉間あたり）に声を飛ばすイメージ。語尾を下げずに張る！',
+            mouth: '口を大きく横に開き、上の前歯が見えるくらい笑顔を作って発声すると、明るさと勢いが乗る。',
+            mind: '目の前に巨大な壁と、後ろに信じる仲間たちがいる情景を思い浮かべて、迷いゼロで言い切る。',
+            singing: '強い息の支え（腹式呼吸）と声門閉鎖が鍛えられ、アップテンポな曲のサビが力強く抜けるようになる！'
+          },
+          color: '#FF5E5B', soft: '#FFE5E5', icon: 'ph-fire', emoji: '🔥'
+        },
+        {
+          id: 'b2',
+          name: '白石 こはる',
+          genre: '学園ラブコメ・王道ヒロイン',
+          age: '16歳',
+          job: '高校1年生（文芸部）',
+          traits: ['清純', '健気', '少し天然', '優しい'],
+          setting: '春の風のように穏やかなクラスの人気者。自分のことは後回しにしがちだが、大切な人のためなら勇気を出す。',
+          line: '「あの……っ、私、ずっと応援してますから。無理だけは、しないでくださいね？」',
+          tone: '透き通る高音・柔らかい息混ぜ',
+          ref: { name: '古河 渚', work: 'CLANNAD', va: '中原麻衣' },
+          tips: {
+            voice: '喉を締めず、声に2割ほど優しい息を混ぜる（ウィスパー気味）。「あの…」の後の小さな間（ブレス）が命。',
+            mouth: '口角をふわりと上げて、力を抜いた優しい微笑み。唇を柔らかく動かす。',
+            mind: '相手をそっと見上げる目線を意識して、言葉を手渡すように丁寧に届ける。',
+            singing: 'ファルセットや柔らかいミックスボイスの感覚が掴め、バラードの繊細なニュアンスが劇的に向上する！'
+          },
+          color: '#FF7EB6', soft: '#FFE8F2', icon: 'ph-flower-lotus', emoji: '🌸'
+        },
+        {
+          id: 'b3',
+          name: '黒崎 零司',
+          genre: 'バトル・クール系ライバル',
+          age: '17歳',
+          job: '名門校のエース',
+          traits: ['クール', 'ストイック', '知的', 'ツンデレ気味'],
+          setting: '主人公の永遠のライバル。普段は無愛想で突き放すような態度をとるが、実は誰よりも主人公の実力を認めている。',
+          line: '「フン……相変わらず無茶な奴だ。だが、お前が倒れるわけにはいかないだろう？」',
+          tone: '落ち着いた低音・無駄な抑揚を削ぐ',
+          ref: { name: 'うちはサスケ', work: 'NARUTO -ナルト-', va: '杉山紀彰' },
+          tips: {
+            voice: '胸に低く響かせるチェストボイス。最初の「フン…」は鼻から短く息を抜き、声量は抑えつつ芯を通す。',
+            mouth: '口を大きく開けすぎず、顎の力を抜いてクールに。わずかに片側の口角を上げる程度。',
+            mind: '相手を横目で見ながら、少し呆れつつも信頼している温度感を内側に秘める。',
+            singing: '低音域の安定感が増し、Aメロの落ち着いた語りかけパートに色気と説得力が出る！'
+          },
+          color: '#4361EE', soft: '#E6EBFF', icon: 'ph-lightning', emoji: '⚡'
+        }
+      ],
+
+      intermediate: [
+        {
+          id: 'm1',
+          name: 'ぽん太',
+          genre: '日常・ほのぼの',
+          age: '1歳',
+          job: 'あかちゃん',
+          traits: ['無邪気', '甘えん坊', '好奇心旺盛'],
+          setting: 'お兄ちゃんが大好きなよちよち歩きの赤ちゃん。まだ言葉ははっきり喋れないが、感情は全身で伝える。',
+          line: '「あうーっ！にぃに、だっこぉ！……えへへ、あったかぁい！」',
+          tone: '高く丸い声・滑舌をあえて甘く',
+          ref: { name: '鹿島 虎太郎', work: '学園ベビーシッターズ', va: '古木のぞみ' },
+          tips: {
+            voice: '声の当て位置を鼻の奥〜おでこに高く集める。喉の力みを抜き、母音を少し伸ばして甘える。',
+            mouth: '唇をすぼめ気味にし、舌足らずな動きにする（「だっこ」を少し柔らかく）。',
+            mind: '視界がすべて大きくてキラキラしている世界。両手を伸ばして抱きつく仕草を実際にやってみる！',
+            singing: '頭声（ヘッドボイス）の共鳴ポイントが見つかり、高音を力まず出す感覚が身につく！'
+          },
+          color: '#FFB703', soft: '#FFF4D6', icon: 'ph-baby', emoji: '🍼'
+        },
+        {
+          id: 'm2',
+          name: '元気 ケンタ',
+          genre: '冒険・キッズアニメ',
+          age: '9歳',
+          job: '小学3年生',
+          traits: ['わんぱく', '好奇心MAX', '素直'],
+          setting: '裏山の秘密基地を駆け回る元気印の小学生。虫取りと冒険が大好きで、じっとしているのが大の苦手。',
+          line: '「うわぁっ！すっげー！ねえねえ、あっちに光る石があるよ！早く行こうぜ！」',
+          tone: '弾む中高音・スピード感',
+          ref: { name: 'ゴン＝フリークス', work: 'HUNTER×HUNTER', va: '潘めぐみ' },
+          tips: {
+            voice: '言葉の頭を弾ませるようにアタックを強く。息継ぎを素早くして、ワクワクの勢いを止めない。',
+            mouth: '目をまん丸に見開いて、口をしっかり縦横に動かす。頬の筋肉を上に引き上げる。',
+            mind: '本当に宝物を見つけた瞬間のドキドキ！体を軽く前傾させて喋ると声に躍動感が出る。',
+            singing: 'リズム感と子音のキレが良くなり、跳ねるようなポップソングのグルーヴが作れる！'
+          },
+          color: '#FB8500', soft: '#FFEBD6', icon: 'ph-compass', emoji: '🧢'
+        },
+        {
+          id: 'm3',
+          name: 'ミミ',
+          genre: 'コメディ・スパイ家族',
+          age: '6歳',
+          job: 'おませな園児・小学1年生',
+          traits: ['おませ', 'ドヤ顔', 'マイペース'],
+          setting: '大人の事情をなんとなく察しているけれど、中身はやっぱり子供。お菓子とアニメが世界のすべて。',
+          line: '「ふふん、ミミにはぜんぶお見通しなの！……だから、ご褒美にプリンください！」',
+          tone: '舌足らず×得意げな抑揚',
+          ref: { name: 'アーニャ・フォージャー', work: 'SPY×FAMILY', va: '種﨑敦美' },
+          tips: {
+            voice: '前半はちょっと背伸びした得意げトーン、後半「だから〜」で一気に可愛く甘えるギャップを作る。',
+            mouth: '「ふふん」で鼻を少し鳴らし、頬をぷくっとさせるような丸い口の形。',
+            mind: '胸を張って腰に手を当てるポーズで！可愛さとコミカルさのバランスを楽しむ。',
+            singing: 'フレーズ内での声色チェンジが上手くなり、キャラクターソングや表現力豊かな歌唱に活きる！'
+          },
+          color: '#F472B6', soft: '#FCE7F3', icon: 'ph-star', emoji: '🎀'
+        },
+        {
+          id: 'm4',
+          name: '風間 ソラ',
+          genre: 'スポーツ・青春',
+          age: '15歳',
+          job: '高校1年生（バレー部）',
+          traits: ['全力投球', '負けず嫌い', '素直'],
+          setting: '小柄だが誰よりも高く跳ぶルーキー。試合になると目つきが変わり、コートを縦横無尽に駆け回る。',
+          line: '「まだ落ちてないっ！俺にトスを上げてくれ！次は絶対に決めてみせる！！」',
+          tone: '張りのある少年声・疾走感',
+          ref: { name: '日向 翔陽', work: 'ハイキュー!!', va: '村瀬歩' },
+          tips: {
+            voice: '少し息を切らした状態から叫ぶとリアルさ倍増！喉で怒鳴らず、お腹の瞬発力で鋭く飛ばす。',
+            mouth: '歯を食いしばる一瞬の後、一気に口を開いて開放的に声を出す。',
+            mind: 'ボールが床に落ちる1秒前の緊迫感！実際に手を伸ばす動きを入れると声に必死さが宿る。',
+            singing: 'ロングトーンやサビ前の駆け上がりで、聴き手の心を揺さぶるエモーショナルな張りが手に入る！'
+          },
+          color: '#F97316', soft: '#FFEDD5', icon: 'ph-volleyball', emoji: '🏐'
+        },
+        {
+          id: 'm5',
+          name: '紅林 エリカ',
+          genre: '学園ラブコメ・ツンデレ',
+          age: '16歳',
+          job: '高校2年生',
+          traits: ['ツンデレ', '照れ屋', '強がり'],
+          setting: '気が強く毒舌だが、実はめちゃくちゃ寂しがり屋。手作りのお弁当を渡すだけで顔が真っ赤になる。',
+          line: '「べ、別にあんたのために作ったんじゃないんだからね！たまたま余っただけなんだから……ちゃんと食べなさいよ？」',
+          tone: '早口ツン→語尾のデレ落とし',
+          ref: { name: '逢坂 大河', work: 'とらドラ！', va: '釘宮理恵' },
+          tips: {
+            voice: '前半は少し高めで尖った早口。「……ちゃんと」の前で一拍置いて、声のボリュームとトゲをすっと落とす。',
+            mouth: '前半は眉を寄せて口を尖らせ、最後は少し照れて目を逸らす表情で柔らかく。',
+            mind: '「本当は喜んでほしい」という本音が8割、恥ずかしさでの防衛が2割のバランス！',
+            singing: '強弱（ダイナミクス）のコントロールが磨かれ、歌にドラマチックな緩急をつけられる！'
+          },
+          color: '#EF4444', soft: '#FEE2E2', icon: 'ph-heart-break', emoji: '💢'
+        },
+        {
+          id: 'm6',
+          name: '小鳥遊 むぎ',
+          genre: '日常・音楽コメディ',
+          age: '15歳',
+          job: '高校1年生（陰キャギタリスト）',
+          traits: ['極度の人見知り', 'ネガティブ', '実は凄腕'],
+          setting: '人と目を合わせるだけで思考がフリーズする引っ込み思案。だがギターを握ると人が変わったように輝く。',
+          line: '「あ、あわわ……すみませんっ、私なんかが呼吸してて本当にすみませんっ！今すぐ押し入れに帰りますぅ……！」',
+          tone: '震え声・早口パニック',
+          ref: { name: '後藤 ひとり', work: 'ぼっち・ざ・ろっく！', va: '青山吉能' },
+          tips: {
+            voice: '息を浅く吸って声を少し震わせる。後半に向かってテンポを上げ、最後は情けなく消え入るように。',
+            mouth: '唇を小さく動かし、肩をすぼめて体を丸めると自然と「気弱な声道」になる。',
+            mind: 'スポットライトを浴びて蒸発しそうな気持ち！コミカルに振り切るほど魅力的になる。',
+            singing: '細かいブレスコントロールとビブラート的な声の揺らし方が自在になり、表現の幅が広がる！'
+          },
+          color: '#EC4899', soft: '#FCE7F3', icon: 'ph-guitar', emoji: '🎸'
+        },
+        {
+          id: 'm7',
+          name: '雷堂 ハヤト',
+          genre: 'バトル・ムードメーカー',
+          age: '16歳',
+          job: '剣士見習い',
+          traits: ['ビビり', 'お調子者', 'いざという時カッコいい'],
+          setting: '普段は泣き言ばかりで騒がしいお調子者。だが大切な人が傷つけられると、誰よりも鋭い覚悟を見せる。',
+          line: '「無理無理無理！死んじゃうって絶対死んじゃうって！……っ、でも、あいつだけは……俺が守る！」',
+          tone: 'ハイテンション絶叫→低音スイッチ',
+          ref: { name: '我妻 善逸', work: '鬼滅の刃', va: '下野紘' },
+          tips: {
+            voice: '前半は裏返りそうな高音で高速に捲し立てる。「……っ」で深く息を吸い、後半は重心を下げて真っ直ぐ決める！',
+            mouth: '前半は大きくバタつかせ、後半は凛々しく口元を引き締める。',
+            mind: 'コメディとシリアスの落差が大きいほどカッコいい！息継ぎの一瞬で別人に切り替える。',
+            singing: '地声と裏声の切り替えや、曲調が急変するロックナンバーでの表現力が飛躍的にアップ！'
+          },
+          color: '#EAB308', soft: '#FEF9C3', icon: 'ph-bolt', emoji: '⚡'
+        },
+        {
+          id: 'm8',
+          name: '橘 レイナ',
+          genre: 'SF・アクション',
+          age: '29歳',
+          job: '作戦部長・頼れるお姉さん',
+          traits: ['包容力', '姉御肌', '豪快', '実は繊細'],
+          setting: '若き隊員たちを束ねる指揮官。家ではビール片手にぐうたらだが、現場では誰よりも頼もしく背中を押してくれる。',
+          line: '「いい？あんたはあんたの信じる道を行きなさい。尻拭いなら、お姉さんが全部引き受けてあげるからさ」',
+          tone: '艶のある中低音・余裕と温かみ',
+          ref: { name: '葛城 ミサト', work: '新世紀エヴァンゲリオン', va: '三石琴乃' },
+          tips: {
+            voice: '喉の奥を広く開けて、落ち着いたアルト帯でゆったり話す。「いい？」の呼びかけに優しさと芯を込める。',
+            mouth: '余裕のある微笑み。語尾の「〜からさ」で少しだけ息を抜くと大人の色気が出る。',
+            mind: '相手の肩をポンッと叩いて安心させるイメージ。急がず、どっしり構える。',
+            singing: '中低音の響きが豊かになり、大人っぽいジャズやシティポップがグッと様になる！'
+          },
+          color: '#8B5CF6', soft: '#EDE9FE', icon: 'ph-wine', emoji: '🥂'
+        },
+        {
+          id: 'm9',
+          name: '七瀬 誠',
+          genre: 'ダークファンタジー・社会人',
+          age: '28歳',
+          job: '脱サラ呪術師・エリート社員',
+          traits: ['冷静沈着', '現実主義', '責任感が強い'],
+          setting: '労働を嫌い定時退社を愛する真面目な大人。しかし若者の未来を守るためなら、黙って自分の身を削る優しさを持つ。',
+          line: '「ここからは時間外労働です。……大人を舐めないでいただきたい。あなたが下がりなさい」',
+          tone: '重厚な低音・硬質で丁寧',
+          ref: { name: '七海 建人', work: '呪術廻戦', va: '津田健次郎' },
+          tips: {
+            voice: '声帯をしっかり鳴らした深い低音（バリトン）。一音一音を粒立て、感情を乗せすぎず淡々と圧をかける。',
+            mouth: '無駄な動きをせず、顎を引いて喉の奥に空間を作る。',
+            mind: 'ネクタイを緩める静かな動作をイメージ。静けさの中に圧倒的な信頼感と怒りを宿す。',
+            singing: '深い共鳴（チェストの厚み）が作れ、マイク乗りの良いプロのような説得力ある声になる！'
+          },
+          color: '#475569', soft: '#E2E8F0', icon: 'ph-briefcase', emoji: '💼'
+        },
+        {
+          id: 'm10',
+          name: '白銀 ユウ',
+          genre: '現代バトル・最強トリックスター',
+          age: '26歳',
+          job: '最強の教師・情報屋',
+          traits: ['飄々', '軽薄風', '圧倒的余裕', 'カリスマ'],
+          setting: 'いつもヘラヘラして掴みどころがないが、実力は作中最強クラス。ピンチの時ほど楽しそうに笑う。',
+          line: '「大丈夫、僕最強だから。……ほら、泣き止んで？こっからは僕の独壇場だよ」',
+          tone: '軽やかな中高音→艶のある低め',
+          ref: { name: '五条 悟', work: '呪術廻戦', va: '中村悠一' },
+          tips: {
+            voice: '語尾を軽く跳ねさせて軽薄さを出しつつ、「独壇場だよ」でほんの少しだけ声のトーンを落として余裕を見せる。',
+            mouth: 'ずっとニヤッと口角を上げたまま喋ると、特有の飄々とした響きが出る。',
+            mind: '100%勝つとわかっているゲームを楽しむ余裕。相手をからかうような軽快さ。',
+            singing: '脱力した発声のコツが掴め、力まずにスタイリッシュなリズムで歌えるようになる！'
+          },
+          color: '#06B6D4', soft: '#CFFAFE', icon: 'ph-sunglasses', emoji: '😎'
+        },
+        {
+          id: 'm11',
+          name: 'クロード',
+          genre: 'ゴシック・執事',
+          age: '不詳（外見20代後半）',
+          job: '名門貴族の執事',
+          traits: ['完璧超人', '慇懃無礼', '優雅', '腹黒'],
+          setting: '紅茶の淹れ方から戦闘まで完璧にこなす美形執事。丁寧な敬語の裏に、どこか底知れない微笑みを隠している。',
+          line: '「イエス、マイロード。……お望みとあらば、地獄の果てまでお供いたしましょう。それが執事の嗜みですので」',
+          tone: '滑らかなベルベットボイス・優雅な間',
+          ref: { name: 'セバスチャン・ミカエリス', work: '黒執事', va: '小野大輔' },
+          tips: {
+            voice: '息を滑らかに流し、母音を美しく繋げる（レガート）。敬語を噛まないよう子音を上品に発音。',
+            mouth: '背筋をピンと伸ばし、優雅にお辞儀する姿勢で。口元は上品なアルカイックスマイル。',
+            mind: '主人に仕える喜びと、すべてを手のひらで転がす余裕を同時に楽しむ。',
+            singing: '滑らかなレガート歌唱と美しい母音処理が身につき、ミュージカル調の曲で圧倒的な輝きを放つ！'
+          },
+          color: '#334155', soft: '#E2E8F0', icon: 'ph-coffee', emoji: '🫖'
+        },
+        {
+          id: 'm12',
+          name: 'カイト',
+          genre: '異世界転生・チート主人公',
+          age: '17歳',
+          job: '黒の剣士・転生者',
+          traits: ['やれやれ系', '実は熱い', '二刀流', '仲間想い'],
+          setting: '異世界に転移した元ゲーマー。普段は目立たず過ごしたいと思っているが、困っている人を見捨てられず無双してしまう。',
+          line: '「やれやれ、目立ちたくなかったんだけどな……。行くぞ、システムコール！全力を解放する！」',
+          tone: '等身大の青年声→キリッと覚醒',
+          ref: { name: 'キリト', work: 'ソードアート・オンライン', va: '松岡禎丞' },
+          tips: {
+            voice: '前半は肩の力を抜いた自然な独り言トーン。「行くぞ」から一気に息を吸い、腹圧をかけてカッコよく決める。',
+            mouth: '前半はリラックス、後半は鋭く視線を定めて言葉をハッキリ切る。',
+            mind: 'スイッチが入る瞬間（変身・覚醒の瞬間）を聴き手に感じさせるのが異世界主人公の醍醐味！',
+            singing: 'Aメロの自然体な語りからサビの爆発力へのギアチェンジがスムーズになる！'
+          },
+          color: '#2563EB', soft: '#DBEAFE', icon: 'ph-sword', emoji: '⚔️'
+        },
+        {
+          id: 'm13',
+          name: 'シルフィア',
+          genre: '異世界ファンタジー・エルフ',
+          age: '500歳以上',
+          job: '旅する大魔法使い',
+          traits: ['マイペース', '達観', '感情表現が薄い', '実は情が深い'],
+          setting: '人間よりはるかに長い時を生きるエルフの魔法使い。少し抜けたところがあるが、かつての仲間の記憶を大切にしている。',
+          line: '「……人間の寿命は短いからね。でも、君と過ごしたこの季節のことは、きっと百年先も忘れないよ」',
+          tone: 'フラットで静謐・空気を含む中音',
+          ref: { name: 'フリーレン', work: '葬送のフリーレン', va: '種﨑敦美' },
+          tips: {
+            voice: '抑揚を極力抑え、淡々と語る中にほんのわずかな温もりを乗せる。語尾を綺麗にフェードアウトさせる。',
+            mouth: '表情筋をほとんど動かさず、静かに遠くの空を見つめるような目線で。',
+            mind: '大きな感情を爆発させるのではなく、長い時間の中で静かに積もった想いをそっと置く感覚。',
+            singing: '引き算の表現（ウィスパー＆ロングトーンの余韻）が磨かれ、聴き手を惹き込む静かな歌が歌える！'
+          },
+          color: '#10B981', soft: '#D1FAE5', icon: 'ph-sparkle', emoji: '🧝‍♀️'
+        },
+        {
+          id: 'm14',
+          name: 'モコ丸',
+          genre: 'ファンタジー・マスコット',
+          age: '不明',
+          job: '相棒の妖精・船医',
+          traits: ['甘えん坊', '褒められると照れる', '一生懸命'],
+          setting: '主人公の肩に乗るもふもふの相棒。褒められると「嬉しくねーぞ！」と言いながら尻尾をブンブン振ってしまう。',
+          line: '「ばっ、ばかやろう！そんなこと言われても嬉しくねーぞ、このヤロー！……えへへ、もっと言ってモコ！」',
+          tone: '高く弾むマスコット声・コミカル',
+          ref: { name: 'トニートニー・チョッパー', work: 'ONE PIECE', va: '大谷育江' },
+          tips: {
+            voice: '声を一番高いポジションに集め、語尾をクルンと丸く跳ねさせる。照れ笑いの「えへへ」は息を多めに可愛く！',
+            mouth: '口を小さくすぼめたり大きく開いたり、アニメーションのように大げさに動かす。',
+            mind: '喜びを隠しきれずに全身をクネクネさせている可愛い姿を想像して演じる！',
+            singing: '声帯を柔軟に使うトレーニングになり、表現のレンジ（音域と声色）が一気に広がる！'
+          },
+          color: '#F59E0B', soft: '#FEF3C7', icon: 'ph-paw-print', emoji: '🐾'
+        },
+        {
+          id: 'm15',
+          name: '一条院 麗華',
+          genre: '学園ラブコメ・お嬢様',
+          age: '16歳',
+          job: '財閥令嬢・生徒会副会長',
+          traits: ['高飛車', 'プライドが高い', '実は純情'],
+          setting: '縦ロールがトレードマークの超お嬢様。庶民の文化に疎く、ファストフードの注文すら一世一代の大冒険になる。',
+          line: '「おーっほっほっほ！わたくしに勝とうなど百年早いですわ！……なっ、何ですのその目は！お可愛いですこと！」',
+          tone: '気品ある高音・華やかな抑揚',
+          ref: { name: '四宮 かぐや', work: 'かぐや様は告らせたい', va: '古賀葵' },
+          tips: {
+            voice: '「おーっほっほっほ」は息を腹から弾ませて華やかに！「〜ですわ」は語尾を少し上げると上品さが出る。',
+            mouth: '顎を少し上げ、見下ろすような気高い姿勢で。口を縦に上品に開く。',
+            mind: '扇子で口元を隠しながら笑うイメージ！優雅さと、焦った時の可愛さの落差を楽しむ。',
+            singing: 'スタッカート（音を短く切る技術）と高音の華やかな響きが身につき、明るい曲が映える！'
+          },
+          color: '#D946EF', soft: '#FAE8FF', icon: 'ph-crown', emoji: '👑'
+        },
+        {
+          id: 'm16',
+          name: '鳳凰院 刹那',
+          genre: 'SFサスペンス・中二病',
+          age: '18歳',
+          job: '自称マッドサイエンティスト',
+          traits: ['中二病', '大袈裟', '仲間思い', '実は常識人'],
+          setting: '白衣を翻し「機関の陰謀だ」と騒ぎ立てる変人。しかしその大袈裟な芝居の裏には、誰かを笑顔にしたい優しさがある。',
+          line: '「フゥーハハハハ！見たか、これが運命石の扉（シュタインズ・ゲート）の選択だ！……待て、今は電話中だ！」',
+          tone: '演劇調のオーバーアクション・変幻自在',
+          ref: { name: '岡部 倫太郎', work: 'STEINS;GATE', va: '宮野真守' },
+          tips: {
+            voice: '高笑いは恐れずに振り切る！声量・音程・スピードをジェットコースターのように激しく上下させるのがコツ。',
+            mouth: '舞台役者のように大げさに口を動かし、片手を顔にかざすポーズをすると声が一気に乗る！',
+            mind: '恥ずかしさを1ミリでも持つと負ける！「俺が世界の主役だ」と100%信じ切って演じきる。',
+            singing: '恥ずかしさの殻を破る最強の練習！ステージ上での度胸とダイナミックな表現力が爆上がりする！'
+          },
+          color: '#6366F1', soft: '#E0E7FF', icon: 'ph-flask', emoji: '🧪'
+        },
+        {
+          id: 'm17',
+          name: '月見 里菜',
+          genre: '学園ラブコメ・小悪魔系',
+          age: '14歳',
+          job: '中学2年生（隣の席）',
+          traits: ['小悪魔', 'からかい上手', '勘が鋭い'],
+          setting: '隣の席の男の子をからかうのが毎日の楽しみ。どんな勝負を仕掛けられても、一枚上手の笑顔で軽くいなしてしまう。',
+          line: '「ふふっ、顔が真っ赤だよ？……ねぇ、今の勝負、私の勝ちってことでいいのかなー？」',
+          tone: '甘く軽やか・距離感近めのささやき',
+          ref: { name: '高木さん', work: 'からかい上手の高木さん', va: '高橋李依' },
+          tips: {
+            voice: 'マイク（相手）に少し近づくような親密な距離感。語尾の「〜かなー？」を可愛く揺らして余韻を残す。',
+            mouth: 'いたずらっぽく微笑み、目を細めながら話すイメージ。',
+            mind: '相手が照れるのを心から楽しんでいるワクワク感。意地悪ではなく「好きの裏返し」の優しさをベースに。',
+            singing: 'ニュアンスの細かい語尾処理（しゃくりやフォール）が上手くなり、聴き手をドキッとさせる歌になる！'
+          },
+          color: '#FB7185', soft: '#FFE4E6', icon: 'ph-cat', emoji: '😏'
+        },
+        {
+          id: 'm18',
+          name: '轟 剛毅',
+          genre: 'ヒーロー・熱血師匠',
+          age: '45歳',
+          job: '伝説のヒーロー・教師',
+          traits: ['圧倒的頼もしさ', '豪快', '正義感', 'ユーモア'],
+          setting: '笑顔でピンチを吹き飛ばす平和の象徴。どんな絶望的な状況でも、彼が駆けつければすべてが大丈夫と思わせる。',
+          line: '「もう大丈夫！！何故って！？……私が来た！！さあ、胸を張れ若人よ！」',
+          tone: '太く響くバリトン・圧倒的声量',
+          ref: { name: 'オールマイト', work: '僕のヒーローアカデミア', va: '三宅健太' },
+          tips: {
+            voice: '胸郭いっぱいに息を吸い、喉の奥をドームのように大きく広げて響かせる。言葉の一つひとつにズシンと重みを！',
+            mouth: 'ニカッと歯を見せて笑いながら、太い息を真っ直ぐ前に押し出す。',
+            mind: '自分が太陽になって周囲の不安をすべて照らし出すイメージ。堂々と胸を張って発声！',
+            singing: '声の太さ・共鳴腔の広げ方が体得でき、広いホールでも通る豊かな声量が手に入る！'
+          },
+          color: '#DC2626', soft: '#FEE2E2', icon: 'ph-shield-star', emoji: '💪'
+        },
+        {
+          id: 'm19',
+          name: 'おトメさん',
+          genre: '田舎・ほっこり家族',
+          age: '76歳',
+          job: '畑仕事の名人（おばあちゃん）',
+          traits: ['温かい', 'おおらか', '知恵袋'],
+          setting: '縁側で冷たい麦茶とスイカを出してくれる優しいおばあちゃん。どんな悩みもニコニコ笑いながら包み込んでくれる。',
+          line: '「あらまぁ、よく頑張ったねぇ。ほら、冷たい麦茶があるから、ゆっくり休んでいきなさいな」',
+          tone: '温かく丸い声・ゆったりしたテンポ',
+          ref: { name: 'カンタのおばあちゃん', work: 'となりのトトロ', va: '北林谷栄' },
+          tips: {
+            voice: '息を少し多めに混ぜて声の角を取る。テンポを普段の0.7倍くらいに落とし、語尾を優しく包むように伸ばす。',
+            mouth: '唇の力を抜き、目尻を下げて本当に優しい笑顔を作る。',
+            mind: '孫の頭をなでるような無条件の愛。急がず、たっぷりの「間」を味わう。',
+            singing: '喉の脱力とゆったりしたテンポキープが身につき、聴く人を癒やす温かな歌声になる！'
+          },
+          color: '#84CC16', soft: '#ECFCCB', icon: 'ph-sun', emoji: '🍵'
+        },
+        {
+          id: 'm20',
+          name: '鉄 源造',
+          genre: '冒険・頑固じいちゃん',
+          age: '72歳',
+          job: '元海軍の英雄・鍛冶屋',
+          traits: ['豪快', '頑固', '孫に甘い', '桁外れのパワー'],
+          setting: '口より先に拳が飛ぶ豪快なおじいちゃん。口では厳しいことを言うが、孫の成長を誰よりも嬉しそうに自慢している。',
+          line: '「ぶわっはっはっは！まだまだ甘いわ小僧！……だが、いい目をするようになったじゃねぇか！」',
+          tone: 'しゃがれ気味の太い声・豪快な笑い',
+          ref: { name: 'モンキー・D・ガープ', work: 'ONE PIECE', va: '中博史' },
+          tips: {
+            voice: '声の重心を低く置き、少しだけ喉にエッジ（ざらつき）を混ぜる。「ぶわっはっは」はお腹を揺らして豪快に！',
+            mouth: '口を大きく開け、少し乱暴なくらいエネルギッシュに言葉を放つ。',
+            mind: '年齢を感じさせない生命力！後半の「だが〜」には隠し切れない嬉しさと誇りを滲ませる。',
+            singing: '腹筋の強い支えとエッジボイス（声の表情づけ）のコントロールが向上し、ロックな迫力が出る！'
+          },
+          color: '#78716C', soft: '#F5F5F4', icon: 'ph-hammer', emoji: '⚓'
+        }
+      ],
+
+      advanced: [
+        {
+          id: 'a1',
+          name: '神崎 雅人',
+          genre: 'サイコサスペンス・二面性犯罪者',
+          age: '33歳',
+          job: '温和な会社員（裏の顔：連続殺人鬼）',
+          traits: ['紳士的', '完璧主義', 'サイコパス', '急変する狂気'],
+          setting: '周囲からは「物静かで優しい紳士」と慕われているが、平穏な日常を脅かす者には冷酷な本性を剥き出しにする。',
+          line: '「おや、私の秘密を見てしまいましたね？……困ったな。私はただ、植物のように静かに暮らしたいだけなのに……ねぇ、消えてくれますか？」',
+          tone: '穏やかな紳士声→温度ゼロの氷声',
+          ref: { name: '吉良 吉影', work: 'ジョジョの奇妙な冒険', va: '森川智之' },
+          tips: {
+            voice: '前半は柔らかく上品な敬語。最後の「消えてくれますか？」で声量を変えずに感情の温度だけをマイナス100度に落とす！',
+            mouth: '最後まで穏やかな微笑みを崩さないのが最大の恐怖。眉ひとつ動かさずに喋る。',
+            mind: '怒鳴るのではなく「ゴミを片付けるような日常の延長」として殺意を語る。このズレがプロの狂気！',
+            singing: '声量に頼らず「声質・倍音」だけで感情を激変させる超高度なコントロール力が身につく！'
+          },
+          color: '#7C3AED', soft: '#EDE9FE', icon: 'ph-mask-sad', emoji: '🎭'
+        },
+        {
+          id: 'a2',
+          name: '大長老 ヴァルガス',
+          genre: 'ハイファンタジー・千年を生きる長老',
+          age: '1,200歳',
+          job: '世界樹の守護者・大長老',
+          traits: ['圧倒的威厳', '老獪', '超越者', '底知れない'],
+          setting: '世界の始まりを知る伝説の長老。普段は好々爺のように飄々としているが、ひとたび本気を出せば大地が震える。',
+          line: '「ほっほっほ……若いとは良いものじゃな。……じゃが、人間の底意地の悪さを、舐めるでないぞ？」',
+          tone: '枯れた老声→地鳴りのような威圧',
+          ref: { name: 'アイザック＝ネテロ', work: 'HUNTER×HUNTER', va: '永井一郎' },
+          tips: {
+            voice: '前半は息を混ぜた軽やかな老人声。後半「じゃが…」で一気に息の密度を高め、腹の底から低い共鳴を響かせる。',
+            mouth: '前半は目を細めて穏やかに、後半はゆっくりと目を見開いて相手を射抜くように。',
+            mind: '「老い＝弱さ」ではなく「千年の蓄積＝圧倒的格上」の余裕と恐ろしさを宿す。',
+            singing: '息の密度（ブレスプレッシャー）を自在に操る感覚が磨かれ、静と動の表現力がプロ級になる！'
+          },
+          color: '#0F766E', soft: '#CCFBF1', icon: 'ph-tree', emoji: '🧙‍♂️'
+        },
+        {
+          id: 'a3',
+          name: '深淵の王 ヴォルグ',
+          genre: 'ダークファンタジー・異形の怪物ラスボス',
+          age: '不滅',
+          job: '災厄の王・人外',
+          traits: ['絶対的強者', '傲慢', '残虐', '人外の響き'],
+          setting: '千年の封印から目覚めた呪いの王。人間を虫けらのように見下し、世界が壊れる様を心から愉しんでいる。',
+          line: '「ククク……見上げたものだ、虫けら共め。頭が高いぞ。……さぁ、絶望の宴を始めようか」',
+          tone: '地鳴りの超低音・喉の奥の歪み',
+          ref: { name: '両面 宿儺', work: '呪術廻戦', va: '諏訪部順一' },
+          tips: {
+            voice: '喉を締めずに軟口蓋（口の奥の上）を上げ、声帯を太く鳴らす。笑い声「ククク」は喉の奥で低く転がす。',
+            mouth: '口角を不敵に引き上げ、相手を見下すように顎を少し上げる。',
+            mind: '人間としての常識をすべて捨てる。王座に座って世界を玩具のように眺める圧倒的なスケール感！',
+            singing: '喉を痛めずに太い低音とダークな倍音（デスボイス手前のエッジ）を出す身体操作が学べる！'
+          },
+          color: '#991B1B', soft: '#FEE2E2', icon: 'ph-skull', emoji: '👹'
+        },
+        {
+          id: 'a4',
+          name: 'UNIT-00（アイリス）',
+          genre: 'SF・感情のないアンドロイド',
+          age: '製造3年',
+          job: '自律型戦闘AI',
+          traits: ['無感情', '論理的', '淡々', '微細な揺らぎ'],
+          setting: '感情プログラムを排された少女型アンドロイド。しかし主人公と過ごすうち、システムにない「涙」の意味を問い始める。',
+          line: '「異常を検知。心拍数が上昇しています。……これが、『寂しい』というエラーなのですか？」',
+          tone: '完全フラット→最後の1ミリだけの揺れ',
+          ref: { name: '綾波 レイ', work: '新世紀エヴァンゲリオン', va: '林原めぐみ' },
+          tips: {
+            voice: '抑揚・強弱を徹底的に削ぎ落としたフラットな声。最後の「寂しい」の一言だけ、ほんの0.1秒だけ息を揺らす。',
+            mouth: '唇の動きを最小限に抑え、瞬きすらしない人形のような静けさを保つ。',
+            mind: '感情を「演じない」ことが最も難しい！削ぎ落とした先にある、たった一滴の儚さを表現する。',
+            singing: '音程のフラットな正確さ（ピッチコントロール）と、繊細なニュアンスのコントロール力が極まる！'
+          },
+          color: '#0284C7', soft: '#E0F2FE', icon: 'ph-robot', emoji: '🤖'
+        },
+        {
+          id: 'a5',
+          name: '双葉 アオイ / クロ',
+          genre: 'サスペンス・二重人格（瞬時切替）',
+          age: '19歳',
+          job: '気弱な青年 ＆ 冷徹な裏人格',
+          traits: ['二重人格', '臆病⇔冷酷', '瞬時の声変え'],
+          setting: '普段はオドオドした優しい青年だが、危機に陥ると冷徹なもう一人の人格「クロ」が一瞬で主導権を奪う。',
+          line: '「ひぃっ！や、やめてください僕は何も……――ッ、黙れ。俺の体に触れるなと言ったはずだ。……え？あ、あれ、今なにが？」',
+          tone: '弱気高音→冷酷低音→弱気高音',
+          ref: { name: 'ヴィネガー・ドッピオ', work: 'ジョジョの奇妙な冒険', va: '斉藤壮馬' },
+          tips: {
+            voice: '「――ッ」の息を吸う0.3秒で、声の高さ・息の量・話し方・姿勢を完全に別人に切り替える！最後にもう一度戻すのが超難関。',
+            mouth: 'アオイは口を小さく震わせ、クロは顎を引いて冷たく鋭く。表情も一瞬で変える！',
+            mind: '「演じ分けよう」ではなく、頭の中でカメラが別の役者に切り替わるイメージを持つ。',
+            singing: '1曲の中で複数の声色を使い分ける「一人デュエット」的な超絶テクニックが身につく！'
+          },
+          color: '#9333EA', soft: '#F3E8FF', icon: 'ph-yin-yang', emoji: '🌗'
+        },
+        {
+          id: 'a6',
+          name: '酔仙 ゲンジ',
+          genre: '時代劇・酔っ払い達人師匠',
+          age: '54歳',
+          job: '伝説の剣豪（普段は飲んだくれ）',
+          traits: ['酒豪', '飄々', '実は最強', '色気のあるおじさん'],
+          setting: 'いつも瓢箪から酒を飲んでいるダメ親父。だが刀に手をかけた瞬間、酔いが一瞬で覚めたかのような凄みを放つ。',
+          line: '「うぃ〜っく……おっとっと、酒がこぼれちまうじゃねぇか。……おい坊主、斬られたくなきゃ、その刀を収めな」',
+          tone: '緩んだ呂律→芯の通った凄み',
+          ref: { name: '京楽 春水', work: 'BLEACH', va: '大塚明夫' },
+          tips: {
+            voice: '前半は舌と頬の力を抜いて少し呂律を緩く。「おい坊主」で急に語尾の芯を締め、低音にドスを効かせる。',
+            mouth: '前半はフニャッと緩んだ口元、後半は一瞬で鋭く引き締める。',
+            mind: '本当に酔って聞き取れなくならないよう「聞き取りやすい酔っ払い」を保つのがプロの技！',
+            singing: '力を抜いたルーズなリズム感（レイドバック）と、ここぞという時の芯のある発声の使い分けができる！'
+          },
+          color: '#B45309', soft: '#FEF3C7', icon: 'ph-brandy', emoji: '🍶'
+        },
+        {
+          id: 'a7',
+          name: 'リリィ・フォン・ノワール',
+          genre: '戦記ファンタジー・無邪気な狂気幼女',
+          age: '9歳（中身は冷徹な軍人）',
+          traits: ['幼女の見た目', '冷酷な指揮官', '狂気', '皮肉屋'],
+          setting: '天使のように愛らしい金髪幼女。しかしその本質は合理主義の塊であり、戦場で笑顔のまま容赦ない命令を下す。',
+          line: '「あははっ！みてみて、お花畑みたいに真っ赤だよ？……さて、残敵掃討を開始しましょうか。慈悲は無用です」',
+          tone: '無邪気な幼女声→冷徹な軍人トーン',
+          ref: { name: 'ターニャ・デグレチャフ', work: '幼女戦記', va: '悠木碧' },
+          tips: {
+            voice: '高い幼女の声質をキープしたまま、後半は語彙とイントネーションだけを冷酷な大人の軍人に変える！',
+            mouth: '可愛く無邪気に笑った直後、目だけ笑わずに口角を吊り上げる。',
+            mind: '「高い声＝可愛い」という常識を裏切る演技。幼い声で淡々と残酷な言葉を言うほどゾクッとする！',
+            singing: 'ハイトーンボイスに鋭さやダークな感情を乗せる高度な表現力が身につく！'
+          },
+          color: '#BE123C', soft: '#FFE4E6', icon: 'ph-crosshair', emoji: '🧸'
+        },
+        {
+          id: 'a8',
+          name: '狐塚 キツネ',
+          genre: '和風ミステリー・胡散臭い情報屋',
+          age: '27歳',
+          job: '京都弁の糸目情報屋',
+          traits: ['糸目', '関西・京都弁', '腹が読めない', '曲者'],
+          setting: 'いつもニコニコと目を細め、柔らかい京都弁で話す情報屋。敵か味方か最後まで誰にも分からないミステリアスな男。',
+          line: '「おやおや、えらい剣幕やなぁ。……僕、嘘は嫌いなんどすえ？もっとも、本当のことを全部言うとも限りませんけどな」',
+          tone: 'ねっとり柔らかな関西調・絶妙な間',
+          ref: { name: '市丸 ギン', work: 'BLEACH', va: '遊佐浩二' },
+          tips: {
+            voice: '声のスピードを少し落とし、語尾を柔らかく揺らしながら蛇のように絡みつくニュアンスを出す。',
+            mouth: 'ずっと目を細めてニコニコしたまま。口を横に軽く引いて少し鼻にかけると胡散臭さUP！',
+            mind: '言葉の裏に「もう一つの意味」を常に隠して喋る。相手を試すような楽しさを乗せる。',
+            singing: '独特のグルーヴと「タメ（間）」のセンスが磨かれ、クセになる中毒性の高い歌い方ができる！'
+          },
+          color: '#0D9488', soft: '#CCFBF1', icon: 'ph-fan', emoji: '🦊'
+        }
+      ]
+    };
+
+    const LEVEL_META = {
+      beginner:     { label: '初級・王道', badgeClass: 'bg-emerald-100 text-emerald-700' },
+      intermediate: { label: '中級・定番20', badgeClass: 'bg-amber-100 text-amber-700' },
+      advanced:     { label: '上級・超難関', badgeClass: 'bg-rose-100 text-rose-700' }
+    };
+
+    /* =====================================================================
+       2. アプリ状態管理
+       ===================================================================== */
+    let currentLevel = 'beginner';
+    let currentIndex = 0;
+    let isAnimating = false;
+    let soundEnabled = true;
+
+    // 録音関連状態
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let recStartTime = 0;
+    let recTimerInterval = null;
+    let audioContext = null;
+    let analyser = null;
+    let waveAnimId = null;
+    let micStream = null;
+
+    // 録音履歴（リロードしない限りメモリに保持）
+    // { id, charId, charName, level, url, durationStr, timestamp, favorite }
+    let recordings = [];
+    let historyFilter = 'all';
+    let currentlyPlayingId = null;
+
+    const globalAudio = document.getElementById('globalAudio');
+
+    /* =====================================================================
+       3. 軽量 Web Audio API 効果音（紙めくり・ポップ音・録音ビープ）
+       ===================================================================== */
+    let sfxCtx = null;
+    function getSfxCtx() {
+      if (!sfxCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) sfxCtx = new AudioCtx();
+      }
+      if (sfxCtx && sfxCtx.state === 'suspended') sfxCtx.resume();
+      return sfxCtx;
+    }
+
+    function playSfx(type) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getSfxCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === 'flip') {
+          // 紙をめくるシュッというホワイトノイズ風SE
+          const bufferSize = ctx.sampleRate * 0.12;
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1400, now);
+          filter.frequency.exponentialRampToValueAtTime(2800, now + 0.11);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          noise.connect(filter).connect(gain).connect(ctx.destination);
+          noise.start(now);
+        } else if (type === 'pop') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === 'recStart') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(880, now + 0.07);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        } else if (type === 'stamp') {
+          // 録音完了の気持ちいい達成チャイム
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+            gain.gain.setValueAtTime(0.09, now + idx * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.25);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now + idx * 0.06);
+            osc.stop(now + idx * 0.06 + 0.26);
+          });
+        }
+      } catch (e) {
+        // AudioContext制限時は静かにスキップ
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('soundBtn');
+      if (soundEnabled) {
+        btn.innerHTML = '<i class="ph-bold ph-speaker-high text-lg"></i>';
+        btn.classList.remove('text-slate-400');
+        btn.classList.add('text-emerald-500');
+        playSfx('pop');
+      } else {
+        btn.innerHTML = '<i class="ph-bold ph-speaker-slash text-lg"></i>';
+        btn.classList.remove('text-emerald-500');
+        btn.classList.add('text-slate-400');
+      }
+    }
+
+    /* =====================================================================
+       4. UI描画・カード切り替えアニメーション
+       ===================================================================== */
+    function getCurrentChar() {
+      return CHARACTERS[currentLevel][currentIndex];
+    }
+
+    function updateLevelTabs() {
+      ['beginner', 'intermediate', 'advanced'].forEach(lvl => {
+        const el = document.getElementById(`tab-${lvl}`);
+        if (lvl === currentLevel) {
+          el.classList.add('bg-slate-800', 'text-white', 'shadow-sm');
+          el.classList.remove('text-slate-500', 'hover:text-slate-800');
+        } else {
+          el.classList.remove('bg-slate-800', 'text-white', 'shadow-sm');
+          el.classList.add('text-slate-500', 'hover:text-slate-800');
+        }
+      });
+    }
+
+    function renderCard(triggerStampAnim = false) {
+      const char = getCurrentChar();
+      const list = CHARACTERS[currentLevel];
+
+      // テーマカラー適用
+      document.documentElement.style.setProperty('--accent-color', char.color);
+      document.documentElement.style.setProperty('--accent-soft', char.soft);
+
+      // ヘッダー・インジケーター
+      const meta = LEVEL_META[currentLevel];
+      const badgeEl = document.getElementById('levelLabelBadge');
+      badgeEl.textContent = meta.label;
+      badgeEl.className = `text-xs font-black px-2.5 py-1 rounded-lg ${meta.badgeClass}`;
+      document.getElementById('pageIndicator').textContent = `${currentIndex + 1} / ${list.length}`;
+
+      // アバター
+      const avatarEl = document.getElementById('charAvatar');
+      avatarEl.style.backgroundColor = char.soft;
+      avatarEl.innerHTML = `<span class="select-none">${char.emoji}</span>`;
+
+      // ジャンル（マステ風）
+      const genreEl = document.getElementById('charGenre');
+      genreEl.textContent = char.genre;
+      genreEl.style.backgroundColor = char.soft;
+      genreEl.style.color = '#1E293B';
+
+      // 基本情報
+      document.getElementById('charMeta').textContent = `${char.age} ・ ${char.job}`;
+      document.getElementById('charName').textContent = char.name;
+
+      // 性格タグ
+      const traitsEl = document.getElementById('charTraits');
+      traitsEl.innerHTML = char.traits.map(t => `
+        <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-lg border"
+              style="background:${char.soft}; border-color:${char.color}40; color:#2B2D42;">
+          #${t}
+        </span>
+      `).join('');
+
+      // メインセリフ
+      const lineBox = document.getElementById('lineBox');
+      lineBox.style.borderColor = char.color;
+      document.getElementById('charToneHint').innerHTML = `<i class="ph-bold ph-sparkle" style="color:${char.color}"></i> ${char.tone}`;
+      document.getElementById('charLine').textContent = char.line;
+
+      // 設定＆リファレンス
+      document.getElementById('charSetting').textContent = char.setting;
+      document.getElementById('refCharName').textContent = char.ref.name;
+      document.getElementById('refWork').textContent = `『${char.ref.work}』`;
+      document.getElementById('refVA').textContent = `CV. ${char.ref.va}`;
+
+      // 演じるコツ
+      document.getElementById('tipVoice').textContent = char.tips.voice;
+      document.getElementById('tipMouth').textContent = char.tips.mouth;
+      document.getElementById('tipMind').textContent = char.tips.mind;
+      document.getElementById('tipSinging').textContent = char.tips.singing;
+
+      // このキャラの録音テイク確認
+      const charTakes = recordings.filter(r => r.charId === char.id);
+      const stampEl = document.getElementById('recordedStamp');
+      const quickBox = document.getElementById('charLatestTakeBox');
+
+      if (charTakes.length > 0) {
+        stampEl.classList.remove('hidden');
+        if (triggerStampAnim) {
+          stampEl.classList.remove('stamp-anim');
+          void stampEl.offsetWidth;
+          stampEl.classList.add('stamp-anim');
+        } else {
+          stampEl.style.transform = 'rotate(-14deg)';
+        }
+
+        const latest = charTakes[0];
+        quickBox.classList.remove('hidden');
+        document.getElementById('charTakeCountPill').textContent = `${charTakes.length}テイク`;
+        document.getElementById('quickTakeMeta').textContent = `${latest.timestamp} ・ ${latest.durationStr}`;
+        updateQuickPlayUI();
+      } else {
+        stampEl.classList.add('hidden');
+        quickBox.classList.add('hidden');
+      }
+
+      updateProgress();
+    }
+
+    function animateCardChange(direction, updateFn) {
+      if (isAnimating) return;
+      if (isRecording) {
+        showToast('録音を停止してから次のキャラへ進みましょう', 'warn');
+        return;
+      }
+      isAnimating = true;
+      stopAudioPlayback();
+      playSfx('flip');
+
+      const card = document.getElementById('notebookCard');
+      const outClass = direction === 'next' ? 'anim-out-next' : 'anim-out-prev';
+      const inClass  = direction === 'next' ? 'anim-in-next'  : 'anim-in-prev';
+
+      card.classList.add(outClass);
+      setTimeout(() => {
+        updateFn();
+        renderCard();
+        card.classList.remove(outClass);
+        card.classList.add(inClass);
+        setTimeout(() => {
+          card.classList.remove(inClass);
+          isAnimating = false;
+        }, 340);
+      }, 260);
+    }
+
+    function nextCard() {
+      const len = CHARACTERS[currentLevel].length;
+      animateCardChange('next', () => {
+        currentIndex = (currentIndex + 1) % len;
+      });
+    }
+
+    function prevCard() {
+      const len = CHARACTERS[currentLevel].length;
+      animateCardChange('prev', () => {
+        currentIndex = (currentIndex - 1 + len) % len;
+      });
+    }
+
+    function switchLevel(level) {
+      if (level === currentLevel) return;
+      if (isRecording) {
+        showToast('録音を停止してから切り替えてください', 'warn');
+        return;
+      }
+      animateCardChange('next', () => {
+        currentLevel = level;
+        currentIndex = 0;
+        updateLevelTabs();
+      });
+    }
+
+    function randomCharacter() {
+      const list = CHARACTERS[currentLevel];
+      if (list.length <= 1) return;
+      let nextIdx = currentIndex;
+      while (nextIdx === currentIndex) {
+        nextIdx = Math.floor(Math.random() * list.length);
+      }
+      animateCardChange('next', () => {
+        currentIndex = nextIdx;
+      });
+      showToast('ランダムにキャラを選びました！', 'info');
+    }
+
+    function updateProgress() {
+      const allCharsCount =
+        CHARACTERS.beginner.length +
+        CHARACTERS.intermediate.length +
+        CHARACTERS.advanced.length;
+      const recordedCharIds = new Set(recordings.map(r => r.charId));
+      const pct = Math.round((recordedCharIds.size / allCharsCount) * 100);
+
+      document.getElementById('progressText').textContent = `${recordedCharIds.size} / ${allCharsCount} RECORDED`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('totalTakesBadge').textContent = recordings.length;
+    }
+
+    /* =====================================================================
+       5. スワイプ＆キーボード操作
+       ===================================================================== */
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const swipeArea = document.getElementById('swipeArea');
+
+    swipeArea.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].clientX;
+      touchStartY = e.changedTouches[0].clientY;
+    }, { passive: true });
+
+    swipeArea.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      // 横スワイプが明確なときのみページめくり
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) nextCard();
+        else prevCard();
+      }
+    }, { passive: true });
+
+    document.addEventListener('keydown', (e) => {
+      if (!document.getElementById('indexModal').classList.contains('hidden')) return;
+      if (e.key === 'ArrowRight') nextCard();
+      if (e.key === 'ArrowLeft') prevCard();
+    });
+
+    /* =====================================================================
+       6. 録音機能（MediaRecorder API + リアルタイム波形ビジュアライザー）
+       ===================================================================== */
+    const waveCanvas = document.getElementById('waveCanvas');
+    const waveCtx = waveCanvas.getContext('2d');
+
+    function resizeWaveCanvas() {
+      const rect = waveCanvas.parentElement.getBoundingClientRect();
+      waveCanvas.width = rect.width * (window.devicePixelRatio || 1);
+      waveCanvas.height = rect.height * (window.devicePixelRatio || 1);
+    }
+
+    async function toggleRecording() {
+      if (isRecording) {
+        stopRecording();
+      } else {
+        await startRecording();
+      }
+    }
+
+    async function startRecording() {
+      stopAudioPlayback();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('このブラウザはマイク録音に対応していません', 'error');
+        return;
+      }
+
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        showToast('マイクの使用が許可されませんでした。ブラウザ設定をご確認ください。', 'error');
+        return;
+      }
+
+      try {
+        // 対応MIMEタイプを自動選択
+        const mimeTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+        let selectedMime = '';
+        for (const m of mimeTypes) {
+          if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) {
+            selectedMime = m;
+            break;
+          }
+        }
+
+        mediaRecorder = selectedMime
+          ? new MediaRecorder(micStream, { mimeType: selectedMime })
+          : new MediaRecorder(micStream);
+
+        audioChunks = [];
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          const url = URL.createObjectURL(blob);
+          const durationSec = Math.max(1, Math.round((Date.now() - recStartTime) / 1000));
+          const char = getCurrentChar();
+          const now = new Date();
+          const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+          const take = {
+            id: 'take_' + Date.now(),
+            charId: char.id,
+            charName: char.name,
+            charEmoji: char.emoji,
+            level: currentLevel,
+            url,
+            durationStr: formatSeconds(durationSec),
+            timestamp: timeStr,
+            favorite: false
+          };
+
+          recordings.unshift(take);
+          playSfx('stamp');
+          renderCard(true);
+          renderHistoryList();
+          showToast('テイクを保存しました！再生してチェックしよう', 'success');
+        };
+
+        // 波形ビジュアライザー開始
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioContext = new AudioCtx();
+        const source = audioContext.createMediaStreamSource(micStream);
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 64;
+        source.connect(analyser);
+
+        mediaRecorder.start();
+        isRecording = true;
+        recStartTime = Date.now();
+        playSfx('recStart');
+
+        // UIを録音中状態へ
+        document.getElementById('wavePlaceholder').classList.add('hidden');
+        document.getElementById('recStatusDot').className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping shrink-0';
+        const recBtn = document.getElementById('recordBtn');
+        recBtn.classList.add('recording-pulse', 'bg-slate-800', 'hover:bg-slate-900');
+        recBtn.classList.remove('bg-[#FF5E5B]', 'hover:bg-[#ff4744]');
+        document.getElementById('recordBtnIcon').className = 'ph-fill ph-stop-circle text-xl text-rose-400';
+        document.getElementById('recordBtnText').textContent = '停止する';
+
+        updateRecTimer();
+        recTimerInterval = setInterval(updateRecTimer, 200);
+        resizeWaveCanvas();
+        drawWaveform();
+
+      } catch (err) {
+        cleanupMic();
+        showToast('録音の開始に失敗しました', 'error');
+      }
+    }
+
+    function stopRecording() {
+      if (!isRecording) return;
+      isRecording = false;
+      clearInterval(recTimerInterval);
+      if (waveAnimId) cancelAnimationFrame(waveAnimId);
+
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+      cleanupMic();
+
+      // UIリセット
+      waveCtx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+      document.getElementById('wavePlaceholder').classList.remove('hidden');
+      document.getElementById('recStatusDot').className = 'w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0';
+      document.getElementById('recTimer').textContent = '00:00';
+
+      const recBtn = document.getElementById('recordBtn');
+      recBtn.classList.remove('recording-pulse', 'bg-slate-800', 'hover:bg-slate-900');
+      recBtn.classList.add('bg-[#FF5E5B]', 'hover:bg-[#ff4744]');
+      document.getElementById('recordBtnIcon').className = 'ph-fill ph-microphone text-xl';
+      document.getElementById('recordBtnText').textContent = '録音する';
+    }
+
+    function cleanupMic() {
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      if (audioContext) {
+        audioContext.close().catch(() => {});
+        audioContext = null;
+      }
+    }
+
+    function updateRecTimer() {
+      const sec = Math.floor((Date.now() - recStartTime) / 1000);
+      document.getElementById('recTimer').textContent = formatSeconds(sec);
+    }
+
+    function formatSeconds(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function drawWaveform() {
+      if (!isRecording || !analyser) return;
+      waveAnimId = requestAnimationFrame(drawWaveform);
+
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      analyser.getByteFrequencyData(dataArray);
+
+      const w = waveCanvas.width;
+      const h = waveCanvas.height;
+      waveCtx.clearRect(0, 0, w, h);
+
+      const barCount = 24;
+      const gap = 4 * (window.devicePixelRatio || 1);
+      const barWidth = Math.max(3, (w - gap * (barCount - 1)) / barCount);
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent-color').trim() || '#FF5E5B';
+
+      for (let i = 0; i < barCount; i++) {
+        const val = dataArray[Math.floor((i / barCount) * bufferLength)] || 0;
+        const barH = Math.max(6, (val / 255) * h * 0.9);
+        const x = i * (barWidth + gap);
+        const y = (h - barH) / 2;
+
+        waveCtx.fillStyle = accent;
+        waveCtx.beginPath();
+        waveCtx.roundRect(x, y, barWidth, barH, barWidth / 2);
+        waveCtx.fill();
+      }
+    }
+
+    /* =====================================================================
+       7. 音声再生＆録音履歴ドロワー
+       ===================================================================== */
+    function playTake(takeId) {
+      const take = recordings.find(r => r.id === takeId);
+      if (!take) return;
+
+      if (currentlyPlayingId === takeId && !globalAudio.paused) {
+        stopAudioPlayback();
+        return;
+      }
+
+      currentlyPlayingId = takeId;
+      globalAudio.src = take.url;
+      globalAudio.play().catch(() => {
+        showToast('音声の再生に失敗しました', 'error');
+        stopAudioPlayback();
+      });
+
+      updateQuickPlayUI();
+      renderHistoryList();
+    }
+
+    function stopAudioPlayback() {
+      globalAudio.pause();
+      globalAudio.currentTime = 0;
+      currentlyPlayingId = null;
+      updateQuickPlayUI();
+      renderHistoryList();
+    }
+
+    globalAudio.addEventListener('ended', () => {
+      currentlyPlayingId = null;
+      updateQuickPlayUI();
+      renderHistoryList();
+    });
+
+    function toggleQuickPlay() {
+      const char = getCurrentChar();
+      const latest = recordings.find(r => r.charId === char.id);
+      if (!latest) return;
+      playTake(latest.id);
+    }
+
+    function updateQuickPlayUI() {
+      const char = getCurrentChar();
+      const latest = recordings.find(r => r.charId === char.id);
+      const icon = document.getElementById('quickPlayIcon');
+      if (!icon) return;
+      if (latest && currentlyPlayingId === latest.id && !globalAudio.paused) {
+        icon.className = 'ph-fill ph-stop text-lg';
+      } else {
+        icon.className = 'ph-fill ph-play text-lg ml-0.5';
+      }
+    }
+
+    function toggleFavoriteTake(takeId) {
+      const take = recordings.find(r => r.id === takeId);
+      if (!take) return;
+      take.favorite = !take.favorite;
+      playSfx('pop');
+      renderHistoryList();
+    }
+
+    function deleteTake(takeId) {
+      if (currentlyPlayingId === takeId) stopAudioPlayback();
+      recordings = recordings.filter(r => r.id !== takeId);
+      renderCard();
+      renderHistoryList();
+      showToast('録音テイクを削除しました', 'info');
+    }
+
+    function openHistoryDrawer(filterToCurrent = false) {
+      playSfx('pop');
+      historyFilter = filterToCurrent ? 'current' : 'all';
+      updateHistoryFilterUI();
+      renderHistoryList();
+      document.getElementById('historyDrawerOverlay').classList.remove('hidden');
+      document.getElementById('historyDrawer').classList.remove('translate-x-full');
+    }
+
+    function closeHistoryDrawer() {
+      document.getElementById('historyDrawerOverlay').classList.add('hidden');
+      document.getElementById('historyDrawer').classList.add('translate-x-full');
+    }
+
+    function setHistoryFilter(mode) {
+      historyFilter = mode;
+      playSfx('pop');
+      updateHistoryFilterUI();
+      renderHistoryList();
+    }
+
+    function updateHistoryFilterUI() {
+      const map = { all: 'filterAllBtn', current: 'filterCurrentBtn', fav: 'filterFavBtn' };
+      Object.entries(map).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (key === historyFilter) {
+          el.className = 'flex-1 py-1.5 rounded-xl text-xs font-extrabold bg-slate-800 text-white shadow-sm transition';
+        } else {
+          el.className = 'flex-1 py-1.5 rounded-xl text-xs font-extrabold bg-white text-slate-500 border border-slate-200 hover:text-slate-800 transition';
+        }
+      });
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('historyList');
+      const currentChar = getCurrentChar();
+
+      let list = recordings;
+      if (historyFilter === 'current') {
+        list = recordings.filter(r => r.charId === currentChar.id);
+      } else if (historyFilter === 'fav') {
+        list = recordings.filter(r => r.favorite);
+      }
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 px-4">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center text-3xl text-slate-300 mb-3">
+              <i class="ph-fill ph-microphone-slash"></i>
+            </div>
+            <p class="text-sm font-extrabold text-slate-500">まだ録音がありません</p>
+            <p class="text-xs font-bold text-slate-400 mt-1">下の「録音する」ボタンから声を残してみよう！</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(t => {
+        const isPlaying = currentlyPlayingId === t.id && !globalAudio.paused;
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border-2 ${isPlaying ? 'border-[#FF5E5B] bg-rose-50/30' : 'border-slate-200'} shadow-sm flex items-center gap-3 transition">
+            <button onclick="playTake('${t.id}')"
+              class="w-11 h-11 rounded-full shrink-0 flex items-center justify-center text-white shadow-sm active:scale-95 transition ${isPlaying ? 'bg-slate-800' : 'bg-[#FF5E5B] hover:bg-rose-600'}">
+              <i class="ph-fill ${isPlaying ? 'ph-stop' : 'ph-play ml-0.5'} text-lg"></i>
+            </button>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-base">${t.charEmoji}</span>
+                <span class="font-black text-sm text-slate-800 truncate">${t.charName}</span>
+              </div>
+              <div class="flex items-center gap-2 text-[11px] font-bold text-slate-400 mt-0.5">
+                <span>${t.timestamp}</span>
+                <span>・</span>
+                <span class="text-slate-600">${t.durationStr}</span>
+                ${isPlaying ? '<span class="text-[#FF5E5B] animate-pulse">● 再生中</span>' : ''}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <button onclick="toggleFavoriteTake('${t.id}')" title="お気に入り"
+                class="w-8 h-8 rounded-lg flex items-center justify-center transition ${t.favorite ? 'text-amber-400 bg-amber-50' : 'text-slate-300 hover:text-amber-400'}">
+                <i class="ph-fill ph-star text-lg"></i>
+              </button>
+              <button onclick="deleteTake('${t.id}')" title="削除"
+                class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition">
+                <i class="ph-bold ph-trash text-base"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =====================================================================
+       8. キャラクター目次モーダル
+       ===================================================================== */
+    function openIndexModal() {
+      playSfx('pop');
+      const list = CHARACTERS[currentLevel];
+      const recordedIds = new Set(recordings.map(r => r.charId));
+      document.getElementById('indexModalTitle').textContent = `${LEVEL_META[currentLevel].label}（全${list.length}キャラ）`;
+
+      const container = document.getElementById('indexList');
+      container.innerHTML = list.map((c, idx) => {
+        const isCurrent = idx === currentIndex;
+        const isDone = recordedIds.has(c.id);
+        return `
+          <button onclick="jumpToCharacter(${idx})"
+            class="text-left p-3 rounded-2xl border-2 transition flex items-center gap-3 ${isCurrent ? 'border-slate-800 bg-amber-50/70 shadow-sm' : 'border-slate-200 hover:border-slate-400 bg-white'}">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0 border border-slate-800/20" style="background:${c.soft}">
+              ${c.emoji}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-black text-slate-400">#${idx + 1}</span>
+                <span class="font-black text-sm text-slate-800 truncate">${c.name}</span>
+              </div>
+              <div class="text-[11px] font-bold text-slate-500 truncate">${c.genre}</div>
+            </div>
+            ${isDone ? '<i class="ph-fill ph-seal-check text-xl text-rose-500 shrink-0"></i>' : ''}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('indexModal').classList.remove('hidden');
+    }
+
+    function closeIndexModal() {
+      document.getElementById('indexModal').classList.add('hidden');
+    }
+
+    function jumpToCharacter(idx) {
+      closeIndexModal();
+      if (idx === currentIndex) return;
+      const dir = idx > currentIndex ? 'next' : 'prev';
+      animateCardChange(dir, () => {
+        currentIndex = idx;
+      });
+    }
+
+    /* =====================================================================
+       9. トースト通知システム（alert禁止対応）
+       ===================================================================== */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        info: 'bg-slate-800 text-white',
+        success: 'bg-emerald-600 text-white',
+        warn: 'bg-amber-500 text-slate-900',
+        error: 'bg-rose-600 text-white'
+      };
+      const icons = {
+        info: 'ph-info',
+        success: 'ph-check-circle',
+        warn: 'ph-warning',
+        error: 'ph-x-circle'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `${colors[type]} px-4 py-2.5 rounded-2xl shadow-lg font-extrabold text-xs sm:text-sm flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-[-10px]`;
+      toast.innerHTML = `<i class="ph-fill ${icons[type]} text-lg shrink-0"></i><span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-[-10px]');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-[-10px]');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    /* =====================================================================
+       10. 初期化
+       ===================================================================== */
+    window.addEventListener('resize', resizeWaveCanvas);
+    window.onload = function () {
+      updateLevelTabs();
+      renderCard();
+      resizeWaveCanvas();
+    };
+  </script>
+</body>
+</html>
